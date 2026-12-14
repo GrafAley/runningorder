@@ -77,15 +77,15 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)
 .pday h2{font-size:30px}
 .pday .d{display:flex;gap:8px;align-items:center;margin:6px 0 12px;flex-wrap:wrap}
 .pday .d input{min-height:38px;padding:4px 8px}
-.it{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
-.it .tm{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
+.it .tm{white-space:nowrap;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
 .it .bd{font-weight:700;font-size:17px;line-height:1.25}
 .it .st{color:var(--mute);font-size:14px}
-.it .msg{grid-column:2/4;font-size:14px;font-weight:600}
+.it .msg{grid-column:1/3;font-size:14px;font-weight:600}
 .it .msg.w{color:var(--warn)}.it .msg.t{color:var(--tight)}
 .it button{min-height:36px;padding:0 10px;border-width:1.5px;font-size:13px}
 .it.cf .tm{color:var(--warn)}
-.gap{font-size:13px;color:var(--mute);padding:4px 0 4px 124px}
+.gap{font-size:13px;color:var(--mute);padding:4px 0}
 .mini{position:relative;height:auto;margin:4px 0 12px}
 .mini div{position:absolute;height:8px;border-radius:4px;background:var(--acc)}
 .mini div.cf{background:var(--warn)}
@@ -110,7 +110,7 @@ textarea{width:100%;min-height:150px;resize:vertical}
 .toast.show{opacity:1}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(max-width:600px){.it{grid-template-columns:96px minmax(0,1fr) auto}.it .tm{font-size:14px}.gap{padding-left:108px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;white-space:normal;font-size:13px;color:var(--mute)}.stack td:empty{display:none}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;white-space:normal;font-size:13px;color:var(--mute)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -299,7 +299,7 @@ function renderPlan(){
    if(prevEnd!=null&&s-prevEnd>=15)html+=`<div class="gap">${s-prevEnd} Min frei</div>`;
    prevEnd=Math.max(prevEnd??0,e);
    const w=cf[a.id].filter(x=>x.k==='w'),t=cf[a.id].filter(x=>x.k==='t');
-   html+=`<div class="it${w.length?' cf':''}"><div class="tm">${esc(a.start)}–${esc(a.end||'?')}</div><div><div class="bd">${esc(a.band)}</div><div class="st">${esc(a.stage)}</div></div><button data-rm="${a.id}" aria-label="${esc(a.band)} entfernen">Entfernen</button>${w.map(x=>`<div class="msg w">Überschneidung mit ${esc(x.o.band)} (${x.m} Min)</div>`).join('')}${t.map(x=>`<div class="msg t">Knapp: ${x.m?'nur '+x.m+' Min':'direkt'} nach ${esc(x.o.band)} (${esc(x.o.stage)})</div>`).join('')}</div>`}
+   html+=`<div class="it${w.length?' cf':''}"><div><div class="bd">${esc(a.band)}</div><div class="st"><span class="tm">${esc(a.start)}–${esc(a.end||'?')}</span> · ${esc(a.stage)}</div></div><button data-rm="${a.id}" aria-label="${esc(a.band)} entfernen">Entfernen</button>${w.map(x=>`<div class="msg w">Überschneidung mit ${esc(x.o.band)} (${x.m} Min)</div>`).join('')}${t.map(x=>`<div class="msg t">Knapp: ${x.m?'nur '+x.m+' Min':'direkt'} nach ${esc(x.o.band)} (${esc(x.o.stage)})</div>`).join('')}</div>`}
   return`<div class="pday"><h2>${esc(d)}</h2><div class="d"><label class="note">Datum <input type="date" data-day="${esc(d)}" value="${esc(S.days[d]||'')}"></label></div>${mini}${html}</div>`}).join('')+'</div>';
 }
 
@@ -331,7 +331,7 @@ function planText(){const cf=conflicts();const ch=S.acts.filter(a=>sel.has(a.id)
  let t=`Meine Runningorder${S.name?' – '+S.name:''}\n`;
  for(const d of dayList()){const l=ch.filter(a=>a.day===d).sort((a,b)=>span(a)[0]-span(b)[0]);if(!l.length)continue;
   t+=`\n${d}${S.days[d]?' ('+fmtDate(S.days[d])+')':''}\n`;
-  for(const a of l){const w=cf[a.id].filter(x=>x.k==='w');t+=`${a.start}–${a.end||'?'}  ${a.band} (${a.stage})${w.length?'  ⚠ überschneidet sich mit '+w.map(x=>x.o.band).join(', '):''}\n`}}
+  for(const a of l){const w=cf[a.id].filter(x=>x.k==='w');t+=`${a.band} – ${a.start}–${a.end||'?'} (${a.stage})${w.length?'  ⚠ überschneidet sich mit '+w.map(x=>x.o.band).join(', '):''}\n`}}
  return t}
 $('#copyTxt').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(planText());toast('Plan kopiert')}catch(e){toast('Kopieren nicht möglich')}});
 function icsDate(iso,m){const[y,mo,d]=iso.split('-').map(Number);const dt=new Date(Date.UTC(y,mo-1,d,0,m));return dt.toISOString().slice(0,19).replace(/[-:]/g,'')}

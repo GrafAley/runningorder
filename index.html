@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meine Runningorder</title>
+<meta name="claude:search" content="Werkzeug, das offizielle Festival-Runningorder aus PDFs, gespeicherten Webseiten oder eingefügtem Text einliest und die Auftritte mit Band, Bühne, Tag und Uhrzeit erkennt. Man wählt Bands im Timetable-Raster an und erhält einen persönlichen Zeitplan mit Warnungen bei Überschneidungen und knappen Bühnenwechseln. Export als Text, Kalenderdatei oder Backup. Ähnlich einem Festival-Planer oder Timetable-App.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ff4a3d">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121014);--ink:light-dark(#141217,#f3eff5);--mute:light-dark(#5f5966,#aaa2b0);
+--hero:light-dark(#ff4a3d,#c7271c);--onhero:#fff;--acc:light-dark(#2438ff,#8c97ff);--onacc:light-dark(#fff,#0d0f2a);
+--line:light-dark(#e3dfe6,#2e2a33);--card:light-dark(#f6f4f7,#1c1920);--warn:light-dark(#d1160b,#ff7a70);--tight:light-dark(#a86400,#ffc35c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid currentColor;background:transparent;font-weight:700}
+button.pri{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.act:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{font-size:16px;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;min-height:44px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+header{background:var(--hero);color:var(--onhero);padding:22px 0 0}
+header .top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(36px,6vw,52px)}
+header input{background:transparent;border:0;border-bottom:2px solid #fff8;border-radius:0;color:#fff;padding:2px 0;min-height:auto;font-weight:600;width:min(320px,100%)}
+header input::placeholder{color:#fffa}
+header .acts{display:flex;gap:8px;flex-wrap:wrap}
+header button{color:#fff}
+header button.pri{background:#fff;color:var(--hero);border-color:#fff}
+nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+nav button{border:0;border-radius:12px 12px 0 0;color:#fff;opacity:.85;flex:none}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+main{padding:22px 0 60px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.bar .grow{flex:1 1 220px}
+.note{color:var(--mute);font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+.chip.w{background:var(--warn);color:#fff}.chip.t{background:var(--tight);color:#000}
+/* timetable */
+.day{margin-bottom:30px}
+.day h2{font-size:32px;margin-bottom:10px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.day h2 small{font:600 15px Archivo,sans-serif;color:var(--mute)}
+.tt{overflow-x:auto;border:1.5px solid var(--line);border-radius:14px;background:var(--card)}
+.grid{position:relative;padding-bottom:8px}
+.ticks{position:relative;height:28px;margin-left:var(--lab);border-bottom:1px solid var(--line)}
+.ticks span{position:absolute;top:4px;font-size:13px;color:var(--mute);transform:translateX(-50%)}
+.row{position:relative;height:64px;border-bottom:1px solid var(--line);display:flex}
+.row .lab{position:sticky;left:0;z-index:2;width:var(--lab);flex:none;background:var(--card);padding:8px 10px;font-weight:700;font-size:14px;line-height:1.2;border-right:1px solid var(--line);overflow:hidden}
+.row .lane{position:relative;flex:none}
+.act{position:absolute;top:6px;bottom:6px;border-radius:9px;background:var(--bg);border:1.5px solid var(--line);padding:5px 8px;text-align:left;overflow:hidden;cursor:pointer;min-height:0;font-weight:400;display:block;line-height:1.2}
+.act b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act i{font-style:normal;font-size:13px;color:var(--mute)}
+.act.on{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.act.on i{color:inherit;opacity:.85}
+.act.cf{box-shadow:inset 0 0 0 3px var(--warn)}
+.act.dim{opacity:.25}
+.act.hit{outline:3px solid var(--hero)}
+/* list */
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td input{width:100%;min-height:40px;padding:6px 8px}
+td input.tm{width:84px}
+td .x{min-height:40px;padding:0 12px;border-width:1.5px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+/* plan */
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.pday{background:var(--card);border-radius:16px;padding:18px}
+.pday h2{font-size:30px}
+.pday .d{display:flex;gap:8px;align-items:center;margin:6px 0 12px;flex-wrap:wrap}
+.pday .d input{min-height:38px;padding:4px 8px}
+.it{display:grid;grid-template-columns:112px minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
+.it .tm{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.it .bd{font-weight:700;font-size:17px;line-height:1.25}
+.it .st{color:var(--mute);font-size:14px}
+.it .msg{grid-column:2/4;font-size:14px;font-weight:600}
+.it .msg.w{color:var(--warn)}.it .msg.t{color:var(--tight)}
+.it button{min-height:36px;padding:0 10px;border-width:1.5px;font-size:13px}
+.it.cf .tm{color:var(--warn)}
+.gap{font-size:13px;color:var(--mute);padding:4px 0 4px 124px}
+.mini{position:relative;height:auto;margin:4px 0 12px}
+.mini div{position:absolute;height:8px;border-radius:4px;background:var(--acc)}
+.mini div.cf{background:var(--warn)}
+.empty{padding:40px 20px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:16px}
+.exp{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px;padding-top:20px;border-top:2px solid var(--line);align-items:center}
+/* import dialog */
+dialog{border:0;border-radius:18px;padding:0;width:min(760px,calc(100% - 24px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0008}
+.dlg{padding:22px}
+.dlg h2{font-size:34px;margin-bottom:6px}
+.drop{border:2.5px dashed var(--acc);border-radius:14px;padding:22px;text-align:center;margin:14px 0;cursor:pointer}
+.drop.over{background:var(--card)}
+.drop b{display:block;font-size:18px}
+textarea{width:100%;min-height:150px;resize:vertical}
+.how{display:grid;gap:8px;margin:12px 0;font-size:15px}
+.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:12px 0 4px}
+.prog div{height:100%;width:0;background:var(--acc);transition:width .2s}
+.msgbox{font-size:14px;min-height:22px}
+.opts{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin:10px 0}
+.opts label{display:flex;gap:8px;align-items:center}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.show{opacity:1}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){.it{grid-template-columns:96px minmax(0,1fr) auto}.it .tm{font-size:14px}.gap{padding-left:108px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;white-space:normal;font-size:13px;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>Meine Runningorder</h1>
+    <input id="fname" placeholder="Name des Festivals" aria-label="Name des Festivals">
+   </div>
+   <div class="acts">
+    <button class="pri" id="openImp">Runningorder importieren</button>
+   </div>
+  </div>
+  <nav role="tablist">
+   <button role="tab" data-v="tt" aria-selected="true">Timetable</button>
+   <button role="tab" data-v="list" aria-selected="false">Alle Auftritte</button>
+   <button role="tab" data-v="plan" aria-selected="false">Mein Plan <span id="cnt"></span></button>
+  </nav>
+ </div>
+</header>
+<main class="wrap">
+ <section id="v-tt">
+  <div class="bar">
+   <input class="grow" id="q" type="search" placeholder="Band suchen …" aria-label="Band suchen">
+   <select id="dayF" aria-label="Tag"></select>
+   <label class="note"><input type="checkbox" id="onlySel"> nur meine</label>
+  </div>
+  <p class="note" id="ttHint">Tippe auf eine Band, um sie in deinen Plan zu nehmen. Rot umrandet heißt: überschneidet sich mit einer anderen gewählten Band.</p>
+  <div id="tt"></div>
+ </section>
+ <section id="v-list" hidden>
+  <div class="bar">
+   <input class="grow" id="q2" type="search" placeholder="Filtern …" aria-label="Auftritte filtern">
+   <button id="addAct">Auftritt hinzufügen</button>
+   <button id="clearAll">Alle löschen</button>
+  </div>
+  <p class="note">Hier kannst du erkannte Daten korrigieren. Zeiten nach Mitternacht (bis 06:00) zählen zum Vortag.</p>
+  <div id="list"></div>
+ </section>
+ <section id="v-plan" hidden>
+  <div class="bar">
+   <label class="note">Wegzeit zwischen Bühnen
+    <select id="walk"><option value="0">keine</option><option value="5">5 Min</option><option value="10">10 Min</option><option value="15">15 Min</option><option value="20">20 Min</option><option value="30">30 Min</option></select>
+   </label>
+   <span id="sum" class="note"></span>
+  </div>
+  <div id="plan"></div>
+  <div class="exp">
+   <button class="pri" id="copyTxt">Als Text kopieren</button>
+   <button id="dlIcs">Kalender (.ics)</button>
+   <button id="dlJson">Backup speichern</button>
+   <button id="ldJson">Backup laden</button>
+   <input type="file" id="jsonIn" accept=".json,application/json" hidden>
+   <span class="note" id="expNote"></span>
+  </div>
+ </section>
+</main>
+
+<dialog id="imp">
+ <div class="dlg">
+  <h2>Runningorder importieren</h2>
+  <p class="note">PDF, gespeicherte Webseite (.html) oder Text. Alles wird in deinem Browser gelesen.</p>
+  <div class="drop" id="drop" tabindex="0" role="button" aria-label="Datei wählen">
+   <b>PDF oder HTML hier ablegen</b><span class="note">oder klicken zum Auswählen</span>
+   <input type="file" id="fileIn" accept=".pdf,.html,.htm,.txt,application/pdf,text/html,text/plain" hidden multiple>
+  </div>
+  <div class="how note">
+   <div><b>Webseite:</b> Seite öffnen, alles markieren (Strg/Cmd+A), kopieren und unten einfügen. Oder die Seite als „Webseite, nur HTML“ speichern und hier ablegen.</div>
+  </div>
+  <textarea id="paste" placeholder="Text der Runningorder hier einfügen, z. B.&#10;Freitag 12.06.&#10;Main Stage&#10;18:00 - 19:00 Band A&#10;19:30 - 20:45 Band B"></textarea>
+  <div class="opts">
+   <label><input type="radio" name="mode" value="replace" checked> vorhandene ersetzen</label>
+   <label><input type="radio" name="mode" value="add"> hinzufügen (weitere Bühne oder Tag)</label>
+  </div>
+  <div class="opts">
+   <label><input type="checkbox" id="useAi" checked> <span>Mit Claude erkennen <span class="note" id="aiNote">(besser bei Raster-PDFs)</span></span></label>
+  </div>
+  <div class="prog" id="prog" hidden><div></div></div>
+  <div class="msgbox" id="impMsg" aria-live="polite"></div>
+  <div class="bar" style="margin:14px 0 0;justify-content:flex-end">
+   <button id="impCancel">Schließen</button>
+   <button class="pri" id="impGo">Auftritte erkennen</button>
+  </div>
+ </div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='ro-v1';
+const SAMPLE={name:'Sommerwiese Open Air (Beispiel)',walk:10,sample:true,days:{'Freitag':'2027-06-11','Samstag':'2027-06-12'},acts:[
+['Freitag','Hauptbühne','Kiesel & Kompass','16:00','16:45'],['Freitag','Hauptbühne','Nachtfalter Orchester','17:30','18:30'],['Freitag','Hauptbühne','Rostrot','19:15','20:30'],['Freitag','Hauptbühne','The Paper Lanterns','21:15','22:45'],['Freitag','Hauptbühne','Wolkenbruch','23:30','01:00'],
+['Freitag','Zeltbühne','Morla','16:45','17:30'],['Freitag','Zeltbühne','Glasfabrik','18:15','19:15'],['Freitag','Zeltbühne','Saltwater Choir','20:00','21:00'],['Freitag','Zeltbühne','Kometenschweif','21:45','22:45'],
+['Freitag','Waldbühne','Fennek','17:00','17:45'],['Freitag','Waldbühne','Moos','18:30','19:30'],['Freitag','Waldbühne','Lowtide Radio','22:00','23:15'],
+['Samstag','Hauptbühne','Hafenkinder','15:00','15:45'],['Samstag','Hauptbühne','Blaue Stunde','16:30','17:30'],['Samstag','Hauptbühne','Iron Meadow','18:15','19:30'],['Samstag','Hauptbühne','Sternenstaub','20:15','21:45'],['Samstag','Hauptbühne','Die Lichter der Stadt','22:30','00:15'],
+['Samstag','Zeltbühne','Neon Hirsch','15:45','16:30'],['Samstag','Zeltbühne','Velvet Static','17:15','18:15'],['Samstag','Zeltbühne','Polarlicht','19:00','20:00'],['Samstag','Zeltbühne','Seegang','21:00','22:15'],
+['Samstag','Waldbühne','Kleine Fluchten','16:00','16:45'],['Samstag','Waldbühne','Birkenrinde','19:45','20:45'],['Samstag','Waldbühne','Echo Valley','23:00','00:30']
+].map(a=>mk({day:a[0],stage:a[1],band:a[2],start:a[3],end:a[4]})),sel:[]};
+SAMPLE.sel=SAMPLE.acts.filter(a=>['Rostrot','Saltwater Choir','The Paper Lanterns','Lowtide Radio','Velvet Static','Iron Meadow','Polarlicht','Sternenstaub','Die Lichter der Stadt'].includes(a.band)).map(a=>a.id);
+
+function hash(s){let h=5381;for(const c of s)h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)}
+function mk(o){const a={day:String(o.day||'Tag 1').trim(),stage:String(o.stage||'Bühne').trim(),band:String(o.band||'').trim(),start:normT(o.start),end:normT(o.end)};a.id=hash(a.day+'|'+a.stage+'|'+a.band+'|'+a.start);return a}
+function normT(t){const m=String(t??'').match(/(\d{1,2})\s*[:.hH]\s*(\d{2})/);if(!m)return'';const h=+m[1],mi=+m[2];if(h>29||mi>59)return'';return String(h%24).padStart(2,'0')+':'+String(mi).padStart(2,'0')}
+function mins(t){if(!t)return null;const[h,m]=t.split(':').map(Number);return(h<6?h+24:h)*60+m}
+function span(a){const s=mins(a.start);let e=mins(a.end);if(s==null)return null;if(e==null)e=s+60;if(e<=s)e+=1440;return[s,e]}
+function fmt(m){m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.acts))S=structuredClone(SAMPLE);
+S.days=S.days||{};S.sel=S.sel||[];S.walk=S.walk??10;
+let sel=new Set(S.sel);
+function save(){S.sel=[...sel];try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const undo=[];
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2200)}
+
+function dayList(){const o=[];for(const a of S.acts)if(!o.includes(a.day))o.push(a.day);
+ if(o.every(d=>S.days[d]))o.sort((x,y)=>S.days[x].localeCompare(S.days[y]));return o}
+function stagesOf(acts){const o=[];for(const a of acts)if(!o.includes(a.stage))o.push(a.stage);return o}
+
+function conflicts(){ // per selected act: list of {other,kind,min}
+ const res={};const ch=S.acts.filter(a=>sel.has(a.id));const w=+S.walk||0;
+ for(const a of ch)res[a.id]=[];
+ for(let i=0;i<ch.length;i++)for(let j=i+1;j<ch.length;j++){const a=ch[i],b=ch[j];if(a.day!==b.day)continue;
+  const A=span(a),B=span(b);if(!A||!B)continue;
+  const ov=Math.min(A[1],B[1])-Math.max(A[0],B[0]);
+  if(ov>0){res[a.id].push({o:b,k:'w',m:ov});res[b.id].push({o:a,k:'w',m:ov})}
+  else if(w&&a.stage!==b.stage&&-ov<w){const first=A[0]<B[0]?a:b,sec=first===a?b:a;res[sec.id].push({o:first,k:'t',m:-ov})}}
+ return res}
+
+/* ---------- Timetable ---------- */
+const PPM=2.6,LAB=118;
+function renderTT(){
+ const q=$('#q').value.trim().toLowerCase(),df=$('#dayF').value,only=$('#onlySel').checked;
+ const days=dayList();const cf=conflicts();
+ $('#dayF').innerHTML='<option value="">Alle Tage</option>'+days.map(d=>`<option ${d===df?'selected':''}>${esc(d)}</option>`).join('');
+ if(!S.acts.length){$('#tt').innerHTML='<div class="empty">Noch keine Runningorder geladen. Oben auf „Runningorder importieren“ tippen.</div>';return}
+ $('#tt').innerHTML=(S.sample?'<p class="note">Beispieldaten eines erfundenen Festivals. Importiere deine eigene Runningorder, um sie zu ersetzen.</p>':'')+days.filter(d=>!df||d===df).map(d=>{
+  const acts=S.acts.filter(a=>a.day===d&&span(a));if(!acts.length)return'';
+  let lo=Math.min(...acts.map(a=>span(a)[0])),hi=Math.max(...acts.map(a=>span(a)[1]));lo=Math.floor(lo/60)*60;hi=Math.ceil(hi/60)*60;
+  const W=(hi-lo)*PPM;const ticks=[];for(let t=lo;t<=hi;t+=60)ticks.push(`<span style="left:${(t-lo)*PPM}px">${fmt(t)}</span>`);
+  const rows=stagesOf(acts).map(st=>`<div class="row"><div class="lab">${esc(st)}</div><div class="lane" style="width:${W+20}px">${acts.filter(a=>a.stage===st).map(a=>{const[s,e]=span(a);const on=sel.has(a.id);
+   const hit=q&&a.band.toLowerCase().includes(q);const dim=(q&&!hit)||(only&&!on);const c=on&&cf[a.id].some(x=>x.k==='w');
+   return`<button class="act${on?' on':''}${c?' cf':''}${dim?' dim':''}${hit?' hit':''}" data-id="${a.id}" aria-pressed="${on}" style="left:${(s-lo)*PPM+2}px;width:${Math.max((e-s)*PPM-4,24)}px" title="${esc(a.band+' · '+a.start+'–'+(a.end||'?'))}"><b>${esc(a.band)}</b><i>${esc(a.start)}–${esc(a.end||'?')}</i></button>`}).join('')}</div></div>`).join('');
+  const n=acts.filter(a=>sel.has(a.id)).length;
+  return`<div class="day"><h2>${esc(d)} <small>${S.days[d]?esc(fmtDate(S.days[d]))+' · ':''}${acts.length} Auftritte · ${n} gewählt</small></h2><div class="tt" data-day="${esc(d)}"><div class="grid" style="--lab:${LAB}px;width:${LAB+W+24}px"><div class="ticks">${ticks.join('')}</div>${rows}</div></div></div>`}).join('');
+ if(q){const h=$('#tt .act.hit');if(h)h.scrollIntoView({block:'nearest',inline:'center'})}
+}
+function fmtDate(iso){const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric',year:'numeric'})}
+
+/* ---------- List ---------- */
+function renderList(){
+ const q=$('#q2').value.trim().toLowerCase();
+ const acts=S.acts.filter(a=>!q||(a.band+' '+a.stage+' '+a.day).toLowerCase().includes(q));
+ const days=dayList();acts.sort((a,b)=>days.indexOf(a.day)-days.indexOf(b.day)||(span(a)?.[0]??0)-(span(b)?.[0]??0)||a.stage.localeCompare(b.stage));
+ $('#list').innerHTML=S.acts.length?`<table class="stack"><thead><tr><th>Wahl</th><th>Band</th><th>Bühne</th><th>Tag</th><th>Beginn</th><th>Ende</th><th></th></tr></thead><tbody>${acts.map(a=>`<tr data-id="${a.id}"><td><input type="checkbox" data-f="sel" ${sel.has(a.id)?'checked':''} aria-label="wählen"></td><td><input data-f="band" value="${esc(a.band)}"></td><td><input data-f="stage" value="${esc(a.stage)}"></td><td><input data-f="day" value="${esc(a.day)}"></td><td><input class="tm" data-f="start" value="${esc(a.start)}" inputmode="numeric"></td><td><input class="tm" data-f="end" value="${esc(a.end)}" inputmode="numeric"></td><td><button class="x" data-f="del" aria-label="löschen">Löschen</button></td></tr>`).join('')}</tbody></table><p class="note">${acts.length} von ${S.acts.length} Auftritten</p>`:'<div class="empty">Keine Auftritte vorhanden.</div>'
+}
+
+/* ---------- Plan ---------- */
+function renderPlan(){
+ const cf=conflicts();const days=dayList();const ch=S.acts.filter(a=>sel.has(a.id)&&span(a));
+ $('#cnt').textContent=sel.size?`(${sel.size})`:'';
+ $('#walk').value=String(S.walk);
+ const nw=Object.values(cf).filter(l=>l.some(x=>x.k==='w')).length;
+ $('#sum').innerHTML=ch.length?`${ch.length} Bands gewählt${nw?` · <span class="chip w">${nw} mit Überschneidung</span>`:' · keine Überschneidungen'}`:'';
+ if(!ch.length){$('#plan').innerHTML='<div class="empty">Noch keine Bands gewählt. Im Timetable auf Bands tippen.</div>';return}
+ $('#plan').innerHTML='<div class="plan">'+days.map(d=>{
+  const l=ch.filter(a=>a.day===d).sort((a,b)=>span(a)[0]-span(b)[0]);if(!l.length)return'';
+  const lo=span(l[0])[0],hi=Math.max(...l.map(a=>span(a)[1]));
+  // lanes for mini timeline
+  const lanes=[];const pos=l.map(a=>{const[s,e]=span(a);let i=lanes.findIndex(x=>x<=s);if(i<0){i=lanes.length;lanes.push(0)}lanes[i]=e;return{a,s,e,i}});
+  const mini=`<div class="mini" style="height:${lanes.length*12}px" aria-hidden="true">${pos.map(p=>`<div class="${cf[p.a.id].some(x=>x.k==='w')?'cf':''}" style="left:${(p.s-lo)/(hi-lo)*100}%;width:${(p.e-p.s)/(hi-lo)*100}%;top:${p.i*12}px"></div>`).join('')}</div>`;
+  let prevEnd=null,html='';
+  for(const a of l){const[s,e]=span(a);
+   if(prevEnd!=null&&s-prevEnd>=15)html+=`<div class="gap">${s-prevEnd} Min frei</div>`;
+   prevEnd=Math.max(prevEnd??0,e);
+   const w=cf[a.id].filter(x=>x.k==='w'),t=cf[a.id].filter(x=>x.k==='t');
+   html+=`<div class="it${w.length?' cf':''}"><div class="tm">${esc(a.start)}–${esc(a.end||'?')}</div><div><div class="bd">${esc(a.band)}</div><div class="st">${esc(a.stage)}</div></div><button data-rm="${a.id}" aria-label="${esc(a.band)} entfernen">Entfernen</button>${w.map(x=>`<div class="msg w">Überschneidung mit ${esc(x.o.band)} (${x.m} Min)</div>`).join('')}${t.map(x=>`<div class="msg t">Knapp: ${x.m?'nur '+x.m+' Min':'direkt'} nach ${esc(x.o.band)} (${esc(x.o.stage)})</div>`).join('')}</div>`}
+  return`<div class="pday"><h2>${esc(d)}</h2><div class="d"><label class="note">Datum <input type="date" data-day="${esc(d)}" value="${esc(S.days[d]||'')}"></label></div>${mini}${html}</div>`}).join('')+'</div>';
+}
+
+function renderAll(){save();$('#fname').value=S.name||'';renderTT();if(!$('#v-list').hidden)renderList();renderPlan()}
+
+/* ---------- Events ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));
+ for(const v of['tt','list','plan'])$('#v-'+v).hidden=v!==b.dataset.v;
+ if(b.dataset.v==='list')renderList();if(b.dataset.v==='plan')renderPlan()}));
+$('#tt').addEventListener('click',e=>{const b=e.target.closest('.act');if(!b)return;const id=b.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);renderAll()});
+$('#q').addEventListener('input',renderTT);$('#dayF').addEventListener('change',renderTT);$('#onlySel').addEventListener('change',renderTT);
+$('#q2').addEventListener('input',renderList);
+$('#fname').addEventListener('change',e=>{S.name=e.target.value;save()});
+$('#list').addEventListener('change',e=>{const tr=e.target.closest('tr');if(!tr)return;const a=S.acts.find(x=>x.id===tr.dataset.id);if(!a)return;const f=e.target.dataset.f;
+ if(f==='sel'){e.target.checked?sel.add(a.id):sel.delete(a.id)}
+ else{const was=sel.has(a.id);a[f]=(f==='start'||f==='end')?normT(e.target.value):e.target.value.trim();const old=a.id;const n=mk(a);a.id=n.id;if(was){sel.delete(old);sel.add(a.id)}tr.dataset.id=a.id;if(f==='start'||f==='end')e.target.value=a[f]}
+ S.sample=false;save();renderTT();renderPlan()});
+$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-f=del]');if(!b)return;const id=b.closest('tr').dataset.id;S.acts=S.acts.filter(a=>a.id!==id);sel.delete(id);renderAll();renderList()});
+$('#addAct').addEventListener('click',()=>{const d=dayList()[0]||'Tag 1';S.acts.unshift(mk({day:d,stage:'Bühne',band:'Neue Band',start:'20:00',end:'21:00'}));S.sample=false;$('#q2').value='';renderAll();renderList();$('#list input[data-f=band]')?.select()});
+let clearArm=0;$('#clearAll').addEventListener('click',e=>{if(Date.now()-clearArm>3000){clearArm=Date.now();e.target.textContent='Wirklich alle löschen?';setTimeout(()=>e.target.textContent='Alle löschen',3000);return}
+ undo.push(JSON.stringify({...S,sel:[...sel]}));S.acts=[];sel.clear();S.sample=false;e.target.textContent='Alle löschen';renderAll();renderList();toast('Alle Auftritte gelöscht')});
+$('#plan').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;sel.delete(b.dataset.rm);renderAll()});
+$('#plan').addEventListener('change',e=>{const i=e.target.closest('input[data-day]');if(!i)return;S.days[i.dataset.day]=i.value;save();renderTT()});
+$('#walk').addEventListener('change',e=>{S.walk=+e.target.value;renderAll()});
+
+/* ---------- Export ---------- */
+function planText(){const cf=conflicts();const ch=S.acts.filter(a=>sel.has(a.id)&&span(a));
+ let t=`Meine Runningorder${S.name?' – '+S.name:''}\n`;
+ for(const d of dayList()){const l=ch.filter(a=>a.day===d).sort((a,b)=>span(a)[0]-span(b)[0]);if(!l.length)continue;
+  t+=`\n${d}${S.days[d]?' ('+fmtDate(S.days[d])+')':''}\n`;
+  for(const a of l){const w=cf[a.id].filter(x=>x.k==='w');t+=`${a.start}–${a.end||'?'}  ${a.band} (${a.stage})${w.length?'  ⚠ überschneidet sich mit '+w.map(x=>x.o.band).join(', '):''}\n`}}
+ return t}
+$('#copyTxt').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(planText());toast('Plan kopiert')}catch(e){toast('Kopieren nicht möglich')}});
+function icsDate(iso,m){const[y,mo,d]=iso.split('-').map(Number);const dt=new Date(Date.UTC(y,mo-1,d,0,m));return dt.toISOString().slice(0,19).replace(/[-:]/g,'')}
+function icsEsc(s){return String(s).replace(/[\\;,]/g,c=>'\\'+c).replace(/\n/g,'\\n')}
+let dl=null;
+$('#dlIcs').addEventListener('click',async()=>{const ch=S.acts.filter(a=>sel.has(a.id)&&span(a));const miss=[...new Set(ch.map(a=>a.day))].filter(d=>!S.days[d]);
+ if(!ch.length){toast('Noch keine Bands gewählt');return}
+ if(miss.length){$('#expNote').textContent='Bitte zuerst ein Datum setzen für: '+miss.join(', ');return}
+ const now=new Date().toISOString().slice(0,19).replace(/[-:]/g,'')+'Z';
+ let ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Meine Runningorder//DE\r\nCALSCALE:GREGORIAN\r\n';
+ for(const a of ch){const[s,e]=span(a);ics+=`BEGIN:VEVENT\r\nUID:${a.id}-${hash(S.name||'')}@runningorder\r\nDTSTAMP:${now}\r\nDTSTART:${icsDate(S.days[a.day],s)}\r\nDTEND:${icsDate(S.days[a.day],e)}\r\nSUMMARY:${icsEsc(a.band)}\r\nLOCATION:${icsEsc(a.stage+(S.name?' – '+S.name:''))}\r\nEND:VEVENT\r\n`}
+ ics+='END:VCALENDAR\r\n';await save2(slug()+'.ics',ics)});
+function slug(){return(S.name||'runningorder').toLowerCase().replace(/[^a-z0-9äöüß]+/g,'-').replace(/^-|-$/g,'')||'runningorder'}
+async function save2(fn,data){if(!dl&&!window.claude){const u=URL.createObjectURL(new Blob([data]));const a=document.createElement('a');a.href=u;a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return}if(!dl){$('#expNote').textContent='Herunterladen ist in dieser Ansicht nicht verfügbar. Nutze „Als Text kopieren“.';return}
+ try{await dl.save({filename:fn,data});$('#expNote').textContent=''}catch(e){$('#expNote').textContent='Herunterladen abgebrochen.'}}
+$('#dlJson').addEventListener('click',()=>save2(slug()+'.json',JSON.stringify({...S,sel:[...sel]},null,1)));
+$('#ldJson').addEventListener('click',()=>$('#jsonIn').click());
+$('#jsonIn').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!Array.isArray(o.acts))throw 0;
+ S={name:String(o.name||''),walk:+o.walk||0,days:o.days||{},acts:o.acts.map(mk),sel:[]};sel=new Set((o.sel||[]).map(String));renderAll();toast('Backup geladen')}catch(x){toast('Datei ist kein gültiges Backup')}e.target.value=''});
+
+/* ---------- Import ---------- */
+const dlg=$('#imp');let files=[];
+$('#openImp').addEventListener('click',()=>{$('#impMsg').textContent='';dlg.showModal()});
+$('#impCancel').addEventListener('click',()=>dlg.close());
+const drop=$('#drop');
+drop.addEventListener('click',()=>$('#fileIn').click());drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#fileIn').click()}});
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');setFiles([...e.dataTransfer.files])});
+$('#fileIn').addEventListener('change',e=>setFiles([...e.target.files]));
+function setFiles(f){files=f;drop.querySelector('b').textContent=f.length?f.map(x=>x.name).join(', '):'PDF oder HTML hier ablegen'}
+function msg(t){$('#impMsg').textContent=t}
+function prog(p){$('#prog').hidden=p==null;$('#prog div').style.width=((p||0)*100)+'%'}
+
+async function pdfPages(file){
+ const pdfjs=window.pdfjsLib;if(!pdfjs)throw new Error('PDF-Bibliothek nicht geladen');
+ pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ const doc=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const out=[];
+ for(let p=1;p<=doc.numPages;p++){const page=await doc.getPage(p);const tc=await page.getTextContent();
+  const items=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width,h:Math.abs(i.transform[3])||10}));
+  items.sort((a,b)=>b.y-a.y||a.x-b.x);const lines=[];
+  for(const it of items){const L=lines.find(l=>Math.abs(l.y-it.y)<it.h*0.5);L?L.it.push(it):lines.push({y:it.y,it:[it]})}
+  const txt=lines.map(l=>{l.it.sort((a,b)=>a.x-b.x);let s='',ex=null;for(const i of l.it){if(ex!=null){const g=i.x-ex;s+=g>i.h*1.5?'  |  ':(g>i.h*0.15?' ':'')}s+=i.s;ex=i.x+i.w}return s.trim()}).join('\n');
+  out.push({text:txt,page,n:p,of:doc.numPages})}
+ return out}
+async function pageImage(page){const vp0=page.getViewport({scale:1});const sc=Math.min(2.2,1800/Math.max(vp0.width,vp0.height));const vp=page.getViewport({scale:sc});
+ const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+ await page.render({canvasContext:ctx,viewport:vp}).promise;return await new Promise(r=>c.toBlob(r,'image/png'))}
+function htmlText(src){const d=new DOMParser().parseFromString(src,'text/html');d.querySelectorAll('script,style,noscript,svg,nav,footer').forEach(e=>e.remove());
+ const blk=/^(P|DIV|LI|TR|H[1-6]|SECTION|ARTICLE|BR|TABLE|UL|OL|HEADER|TIME|DT|DD)$/;let s='';
+ const walk=n=>{for(const c of n.childNodes){if(c.nodeType===3)s+=c.nodeValue.replace(/\s+/g,' ');else if(c.nodeType===1){if(c.tagName==='TD'||c.tagName==='TH')s+='  |  ';walk(c);if(blk.test(c.tagName))s+='\n'}}};
+ walk(d.body||d);return s.split('\n').map(x=>x.trim()).filter(Boolean).join('\n')}
+
+/* heuristic parser */
+const DAYW='montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|sonntag|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mo|di|mi|do|fr|sa|so|mon|tue|wed|thu|fri|sat|sun';
+const dayRe=new RegExp('^(?:tag\\s*\\d+|day\\s*\\d+|(?:'+DAYW+')\\b\\.?)','i');
+const dateRe=/\b(\d{1,2})\.\s?(\d{1,2})\.(?:\s?(\d{2,4}))?/;
+const timeRe=/(?<![\d.])([01]?\d|2[0-9])\s?[:.hH]\s?([0-5]\d)(?![\d.])(?:\s*(?:uhr|h))?/gi;
+function isoFrom(d,m,y){d=+d;m=+m;if(!m||m>12||!d||d>31)return'';if(!y){const t=new Date();y=t.getFullYear();const cand=new Date(y,m-1,d);if(cand<new Date(t.getFullYear(),t.getMonth(),t.getDate()))y++}else if(String(y).length===2)y=2000+ +y;return`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
+function parseText(txt){
+ const lines=txt.split(/\r?\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
+ let day='',stage='',acts=[],dates={},pend=null;
+ for(let ln of lines){
+  const dm=ln.match(dateRe);const noDate=dm?ln.replace(dm[0],' '):ln;
+  const times=[...noDate.matchAll(timeRe)];
+  const rest=noDate.replace(timeRe,' ').replace(/[-–—|•·,:;()]+|\bbis\b|\buhr\b|\bto\b/gi,' ').replace(/\s+/g,' ').trim();
+  if(!times.length){
+   if((dayRe.test(ln)&&ln.length<40)||(dm&&rest.replace(dayRe,'').trim().length<4)){day=(dm?ln.replace(dm[0],' '):ln).replace(/[|,]/g,' ').replace(/\s+/g,' ').trim()||dm[0];if(dm){const iso=isoFrom(dm[1],dm[2],dm[3]);if(iso)dates[day]=iso}continue}
+   if(pend&&rest&&rest.length<70){acts.push({day:day||'Tag 1',stage:stage||'Bühne',band:rest,start:pend[0],end:pend[1]});pend=null;continue}
+   if(rest&&ln.length<40){stage=ln.replace(/[|:]+$/,'').trim()}
+   continue}
+  const t1=times[0][1]+':'+times[0][2],t2=times[1]?times[1][1]+':'+times[1][2]:'';
+  if(!rest){pend=[t1,t2];continue}
+  let band=rest,st=stage;
+  const parts=noDate.split(/\s*\|\s*/).map(p=>p.replace(timeRe,'').replace(/[-–—|]+/g,' ').trim()).filter(Boolean);
+  if(parts.length===2&&parts[0].length<30){st=parts[0];band=parts[1]}
+  acts.push({day:day||'Tag 1',stage:st||'Bühne',band,start:t1,end:t2});pend=null}
+ return{acts,dates}}
+function fillEnds(acts){for(const a of acts){if(a.end)continue;const s=mins(a.start);const nxt=acts.filter(b=>b!==a&&b.day===a.day&&b.stage===a.stage&&mins(b.start)>s).sort((x,y)=>mins(x.start)-mins(y.start))[0];
+ a.end=fmt(nxt?Math.min(mins(nxt.start),s+120):s+60)}return acts}
+
+let sample=null,imgOK=false;
+const PROMPT=`Du bekommst eine offizielle Festival-Runningorder (Timetable) als Text und/oder Bild. Extrahiere JEDEN Auftritt.
+Gib NUR JSON zurück: {"acts":[{"band":"…","stage":"…","day":"…","date":"YYYY-MM-DD oder null","start":"HH:MM","end":"HH:MM oder null"}]}
+Regeln: 24-Stunden-Zeit. Auftritte nach Mitternacht gehören zum vorherigen Festivaltag (day bleibt gleich). "day" ist der Wochentag oder die Tagesbezeichnung wie im Dokument (z. B. "Freitag"), einheitlich geschrieben. Bühnennamen einheitlich schreiben. Bei Raster-Timetables die Zeit aus der Lage am Zeitstrahl ablesen. Keine Signierstunden, Einlass, Pausen oder Werbung. Erfinde nichts.`;
+async function aiExtract(text,img,label){
+ const input=PROMPT+(label?`\nQuelle: ${label}`:'')+(text?`\n\nTEXT:\n${text.slice(0,60000)}`:'\n\n(Siehe Bild.)');
+ const o={modelTier:'default'};if(img&&imgOK)o.images=[img];
+ const v=await sample.json(input,o);const acts=Array.isArray(v)?v:(v&&v.acts)||[];return acts}
+
+$('#impGo').addEventListener('click',async()=>{
+ const go=$('#impGo');go.disabled=true;prog(0);
+ try{
+  const ai=$('#useAi').checked&&sample;let out=[],dates={};const chunks=[];
+  for(const f of files){
+   if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){msg('PDF wird gelesen …');const pages=await pdfPages(f);for(const p of pages)chunks.push({text:p.text,page:p.page,label:`${f.name}, Seite ${p.n}/${p.of}`})}
+   else{const src=await f.text();chunks.push({text:/<html|<body|<div/i.test(src)?htmlText(src):src,label:f.name})}}
+  const pt=$('#paste').value.trim();if(pt)chunks.push({text:/<\/?(div|td|li|p)[\s>]/i.test(pt)?htmlText(pt):pt,label:'eingefügter Text'});
+  if(!chunks.length){msg('Bitte eine Datei wählen oder Text einfügen.');return}
+  for(let i=0;i<chunks.length;i++){const c=chunks[i];
+   if(ai){msg(`Claude liest ${c.label} (${i+1}/${chunks.length}) …`);
+    let img=null;if(c.page&&imgOK)img=await pageImage(c.page);
+    if(!c.text.trim()&&!img){continue}
+    try{const r=await aiExtract(c.text,img,c.label);for(const a of r){out.push(a);if(a.date&&a.day&&/^\d{4}-\d\d-\d\d$/.test(a.date))dates[a.day]=a.date}}
+    catch(e){if(e&&e.code==='rate_limited'){msg('Claude ist gerade ausgelastet. Ich nutze die einfache Erkennung.')}else if(e&&e.code==='not_granted'){msg('Claude wurde nicht freigegeben. Ich nutze die einfache Erkennung.')}
+     const r=parseText(c.text);out.push(...r.acts);Object.assign(dates,r.dates)}}
+   else{const r=parseText(c.text);out.push(...r.acts);Object.assign(dates,r.dates)}
+   prog((i+1)/chunks.length)}
+  let acts=fillEnds(out.filter(a=>a&&a.band&&normT(a.start)).map(a=>({...a,start:normT(a.start),end:normT(a.end)}))).map(mk);
+  const seen=new Set();acts=acts.filter(a=>!seen.has(a.id)&&seen.add(a.id));
+  if(!acts.length){msg('Keine Auftritte erkannt. '+(sample?'Versuch es mit „Mit Claude erkennen“ oder füge den Text ein.':'Füge den Text ein oder trage Auftritte unter „Alle Auftritte“ ein.'));return}
+  undo.push(JSON.stringify({...S,sel:[...sel]}));
+  if(document.querySelector('input[name=mode]:checked').value==='replace'||S.sample){S={name:S.sample?'':S.name,walk:S.walk,days:{},acts:[],sel:[]};sel=new Set()}
+  const have=new Set(S.acts.map(a=>a.id));for(const a of acts)if(!have.has(a.id))S.acts.push(a);
+  for(const[d,v]of Object.entries(dates))if(!S.days[d])S.days[d]=v;
+  if(!S.name&&files[0])S.name=files[0].name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');
+  S.sample=false;renderAll();renderList();
+  const nd=new Set(acts.map(a=>a.day)).size,ns=new Set(acts.map(a=>a.stage)).size;
+  msg(`${acts.length} Auftritte erkannt (${nd} ${nd===1?'Tag':'Tage'}, ${ns} ${ns===1?'Bühne':'Bühnen'}). Bitte unter „Alle Auftritte“ kurz prüfen.`);
+  files=[];setFiles([]);$('#fileIn').value='';$('#paste').value='';
+  setTimeout(()=>{if(dlg.open)dlg.close();toast(`${acts.length} Auftritte importiert`)},1400);
+ }catch(e){console.error(e);msg('Fehler beim Lesen: '+(e&&e.message||e))}
+ finally{go.disabled=false;setTimeout(()=>prog(null),1500)}
+});
+
+renderAll();
+if('serviceWorker' in navigator&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async()=>{try{if(!window.claude)throw 0;sample=await claude.use('sample');if(sample){try{const l=await sample.limits();imgOK=!!(l&&l.images)}catch(e){}}
+ }catch(e){sample=null}
+ if(!sample){$('#useAi').checked=false;$('#useAi').closest('label').hidden=true}
+ else $('#aiNote').textContent=imgOK?'(liest auch Raster-PDFs als Bild)':'(besser bei unordentlichem Text)';
+ try{dl=window.claude?await claude.use('downloads'):null}catch(e){dl=null}
+ if(!dl&&window.claude){$('#dlIcs').hidden=true;$('#dlJson').hidden=true}
+})();
+}
+</script>
+</body>
+</html>

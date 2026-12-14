@@ -179,8 +179,12 @@ textarea{width:100%;min-height:150px;resize:vertical}
    <b>PDF oder HTML hier ablegen</b><span class="note">oder klicken zum Auswählen</span>
    <input type="file" id="fileIn" accept=".pdf,.html,.htm,.txt,application/pdf,text/html,text/plain" hidden multiple>
   </div>
+  <div id="urlRow" class="bar" style="margin:0 0 12px">
+   <input class="grow" id="url" type="url" inputmode="url" placeholder="https://… Link zur Timetable-Seite" aria-label="Link zur Timetable-Seite">
+  </div>
   <div class="how note">
-   <div><b>Webseite:</b> Seite öffnen, alles markieren (Strg/Cmd+A), kopieren und unten einfügen. Oder die Seite als „Webseite, nur HTML“ speichern und hier ablegen.</div>
+   <div id="howUrl"><b>Webseite:</b> Link oben einfügen, oder in Chrome auf der Timetable-Seite „Teilen“ → „Runningorder“ tippen. Klappt das nicht, Text der Seite kopieren und unten einfügen.</div>
+   <div id="howCopy" hidden><b>Webseite:</b> Seite öffnen, alles markieren (Strg/Cmd+A), kopieren und unten einfügen. Oder die Seite als „Webseite, nur HTML“ speichern und hier ablegen.</div>
   </div>
   <textarea id="paste" placeholder="Text der Runningorder hier einfügen, z. B.&#10;Freitag 12.06.&#10;Main Stage&#10;18:00 - 19:00 Band A&#10;19:30 - 20:45 Band B"></textarea>
   <div class="opts">
@@ -380,6 +384,22 @@ function htmlText(src){const d=new DOMParser().parseFromString(src,'text/html');
  const walk=n=>{for(const c of n.childNodes){if(c.nodeType===3)s+=c.nodeValue.replace(/\s+/g,' ');else if(c.nodeType===1){if(c.tagName==='TD'||c.tagName==='TH')s+='  |  ';walk(c);if(blk.test(c.tagName))s+='\n'}}};
  walk(d.body||d);return s.split('\n').map(x=>x.trim()).filter(Boolean).join('\n')}
 
+/* web import */
+function nameFromUrl(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return''}}
+function mdText(md){return md.replace(/!\[[^\]]*\]\([^)]*\)/g,' ').replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^\s*\|?\s*:?-{3,}.*$/gm,'').replace(/^#+\s*/gm,'').replace(/[*_`]{1,3}/g,'').replace(/^(Title|URL Source|Markdown Content|Published Time):.*$/gm,'')}
+async function getT(u,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.text()}finally{clearTimeout(t)}}
+async function fetchUrl(u){
+ if(!/^https?:\/\//i.test(u))u='https://'+u;
+ const tries=[
+  async()=>{const s=await getT(u,8000);return /<html|<body/i.test(s)?htmlText(s):s},
+  async()=>{msg('Webseite wird über einen Lesedienst geladen (auch für Seiten mit JavaScript) …');return mdText(await getT('https://r.jina.ai/'+u,45000))},
+  async()=>htmlText(await getT('https://api.allorigins.win/raw?url='+encodeURIComponent(u),20000)),
+  async()=>htmlText(await getT('https://corsproxy.io/?url='+encodeURIComponent(u),20000))];
+ let best='';
+ for(const f of tries){try{const t=await f();if(parseText(t).acts.length>=3)return t;if(t.length>best.length)best=t}catch(e){}}
+ if(best)return best;
+ throw new Error('Die Seite ließ sich nicht laden. Kopier den Text der Seite und füg ihn unten ein.')}
+
 /* heuristic parser */
 const DAYW='montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|sonntag|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mo|di|mi|do|fr|sa|so|mon|tue|wed|thu|fri|sat|sun';
 const dayRe=new RegExp('^(?:tag\\s*\\d+|day\\s*\\d+|(?:'+DAYW+')\\b\\.?)','i');
@@ -424,6 +444,8 @@ $('#impGo').addEventListener('click',async()=>{
   for(const f of files){
    if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){msg('PDF wird gelesen …');const pages=await pdfPages(f);for(const p of pages)chunks.push({text:p.text,page:p.page,label:`${f.name}, Seite ${p.n}/${p.of}`})}
    else{const src=await f.text();chunks.push({text:/<html|<body|<div/i.test(src)?htmlText(src):src,label:f.name})}}
+  const url=$('#url').value.trim();let urlName='';
+  if(url&&!$('#urlRow').hidden){msg('Webseite wird geladen …');const t=await fetchUrl(url);chunks.push({text:t,label:url});urlName=nameFromUrl(url)}
   const pt=$('#paste').value.trim();if(pt)chunks.push({text:/<\/?(div|td|li|p)[\s>]/i.test(pt)?htmlText(pt):pt,label:'eingefügter Text'});
   if(!chunks.length){msg('Bitte eine Datei wählen oder Text einfügen.');return}
   for(let i=0;i<chunks.length;i++){const c=chunks[i];
@@ -442,17 +464,20 @@ $('#impGo').addEventListener('click',async()=>{
   if(document.querySelector('input[name=mode]:checked').value==='replace'||S.sample){S={name:S.sample?'':S.name,walk:S.walk,days:{},acts:[],sel:[]};sel=new Set()}
   const have=new Set(S.acts.map(a=>a.id));for(const a of acts)if(!have.has(a.id))S.acts.push(a);
   for(const[d,v]of Object.entries(dates))if(!S.days[d])S.days[d]=v;
-  if(!S.name&&files[0])S.name=files[0].name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');
+  if(!S.name&&urlName)S.name=urlName;if(!S.name&&files[0])S.name=files[0].name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ');
   S.sample=false;renderAll();renderList();
   const nd=new Set(acts.map(a=>a.day)).size,ns=new Set(acts.map(a=>a.stage)).size;
   msg(`${acts.length} Auftritte erkannt (${nd} ${nd===1?'Tag':'Tage'}, ${ns} ${ns===1?'Bühne':'Bühnen'}). Bitte unter „Alle Auftritte“ kurz prüfen.`);
-  files=[];setFiles([]);$('#fileIn').value='';$('#paste').value='';
+  files=[];setFiles([]);$('#fileIn').value='';$('#paste').value='';$('#url').value='';
   setTimeout(()=>{if(dlg.open)dlg.close();toast(`${acts.length} Auftritte importiert`)},1400);
  }catch(e){console.error(e);msg('Fehler beim Lesen: '+(e&&e.message||e))}
  finally{go.disabled=false;setTimeout(()=>prog(null),1500)}
 });
 
 renderAll();
+if(window.claude){$('#urlRow').hidden=true;$('#howUrl').hidden=true;$('#howCopy').hidden=false}
+{const sp=new URLSearchParams(location.search);const sh=sp.get('url')||((sp.get('text')||'').match(/https?:\/\/\S+/)||[])[0];
+ if(sh){history.replaceState(null,'',location.pathname);$('#url').value=sh;$('#impMsg').textContent='';dlg.showModal();$('#impGo').click()}}
 if('serviceWorker' in navigator&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
 (async()=>{try{if(!window.claude)throw 0;sample=await claude.use('sample');if(sample){try{const l=await sample.limits();imgOK=!!(l&&l.images)}catch(e){}}
  }catch(e){sample=null}

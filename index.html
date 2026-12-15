@@ -6,38 +6,42 @@
 <title>Meine Runningorder</title>
 <meta name="claude:search" content="Werkzeug, das offizielle Festival-Runningorder aus PDFs, gespeicherten Webseiten oder eingefügtem Text einliest und die Auftritte mit Band, Bühne, Tag und Uhrzeit erkennt. Man wählt Bands im Timetable-Raster an und erhält einen persönlichen Zeitplan mit Warnungen bei Überschneidungen und knappen Bühnenwechseln. Export als Text, Kalenderdatei oder Backup. Ähnlich einem Festival-Planer oder Timetable-App.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#ff4a3d">
+<meta name="theme-color" content="#4a1c78">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#121014);--ink:light-dark(#141217,#f3eff5);--mute:light-dark(#5f5966,#aaa2b0);
---hero:light-dark(#ff4a3d,#c7271c);--onhero:#fff;--acc:light-dark(#2438ff,#8c97ff);--onacc:light-dark(#fff,#0d0f2a);
---line:light-dark(#e3dfe6,#2e2a33);--card:light-dark(#f6f4f7,#1c1920);--warn:light-dark(#d1160b,#ff7a70);--tight:light-dark(#a86400,#ffc35c)}
+--bg:light-dark(#e6e5e9,#0d0d0f);--ink:light-dark(#121214,#ebe9ef);--mute:light-dark(#55525c,#9d99a5);
+--hero:light-dark(#4a1c78,#26103f);--onhero:#fff;--acc:light-dark(#178a3e,#3ddc74);--onacc:light-dark(#fff,#08140c);
+--pri:light-dark(#6b2db3,#a066f2);--onpri:light-dark(#fff,#140824);
+--line:light-dark(#c9c7cf,#2b2a30);--card:light-dark(#f4f3f6,#18181c);--warn:light-dark(#c8102e,#ff5f6d);--tight:light-dark(#9a5b00,#ffc35c);
+--stone:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .52 0 0 0 1.4 -.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1,h2,h3{font-family:Cinzel,'Trajan Pro',serif;font-weight:900;line-height:1.05;margin:0;letter-spacing:.02em}
+.carve{background:var(--stone),linear-gradient(170deg,#c9c6cf,#8e8a96 55%,#6d6975);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 -1px 0 #0009) drop-shadow(0 1.5px 0 #ffffff38) drop-shadow(2px 3px 3px #000a)}
+h2.carve{background:var(--stone),linear-gradient(170deg,light-dark(#5a5662,#cfccd6),light-dark(#2d2a33,#8e8a96));-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 -1px 0 light-dark(#0006,#000c)) drop-shadow(0 1px 0 light-dark(#fff,#ffffff30))}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid currentColor;background:transparent;font-weight:700}
-button.pri{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+button.pri{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.act:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button:disabled{opacity:.45;cursor:default}
 input,select,textarea{font-size:16px;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;min-height:44px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
-header{background:var(--hero);color:var(--onhero);padding:22px 0 0}
+header{background:linear-gradient(135deg,var(--hero),light-dark(#2a0f47,#120820));color:var(--onhero);padding:22px 0 0;border-bottom:4px solid var(--acc)}
 header .top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
 header h1{font-size:clamp(36px,6vw,52px)}
 header input{background:transparent;border:0;border-bottom:2px solid #fff8;border-radius:0;color:#fff;padding:2px 0;min-height:auto;font-weight:600;width:min(320px,100%)}
 header input::placeholder{color:#fffa}
 header .acts{display:flex;gap:8px;flex-wrap:wrap}
 header button{color:#fff}
-header button.pri{background:#fff;color:var(--hero);border-color:#fff}
+header button.pri{background:#3ddc74;color:#08140c;border-color:#3ddc74}
 nav{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
 nav button{border:0;border-radius:12px 12px 0 0;color:#fff;opacity:.85;flex:none}
-nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+nav button[aria-selected=true]{background:var(--acc);color:var(--onacc);opacity:1}
 main{padding:22px 0 60px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
 .bar .grow{flex:1 1 220px}
@@ -46,7 +50,8 @@ main{padding:22px 0 60px}
 .chip.w{background:var(--warn);color:#fff}.chip.t{background:var(--tight);color:#000}
 /* timetable */
 .day{margin-bottom:30px}
-.day h2{font-size:32px;margin-bottom:10px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.day h2{font-size:34px;margin-bottom:10px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.day h2 .carve{background:var(--stone),linear-gradient(170deg,light-dark(#5a5662,#cfccd6),light-dark(#2d2a33,#8e8a96));-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 -1px 0 light-dark(#0006,#000c)) drop-shadow(0 1px 0 light-dark(#fff,#ffffff30))}
 .day h2 small{font:600 15px Archivo,sans-serif;color:var(--mute)}
 .tt{overflow-x:auto;border:1.5px solid var(--line);border-radius:14px;background:var(--card)}
 .grid{position:relative;padding-bottom:8px}
@@ -62,7 +67,7 @@ main{padding:22px 0 60px}
 .act.on i{color:inherit;opacity:.85}
 .act.cf{box-shadow:inset 0 0 0 3px var(--warn)}
 .act.dim{opacity:.25}
-.act.hit{outline:3px solid var(--hero)}
+.act.hit{outline:3px solid var(--pri)}
 /* list */
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -73,7 +78,7 @@ td .x{min-height:40px;padding:0 12px;border-width:1.5px}
 input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
 /* plan */
 .plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
-.pday{background:var(--card);border-radius:16px;padding:18px}
+.pday{background:var(--card);border-radius:16px;padding:18px;border-top:4px solid var(--pri)}
 .pday h2{font-size:30px}
 .pday .d{display:flex;gap:8px;align-items:center;margin:6px 0 12px;flex-wrap:wrap}
 .pday .d input{min-height:38px;padding:4px 8px}
@@ -96,7 +101,7 @@ dialog{border:0;border-radius:18px;padding:0;width:min(760px,calc(100% - 24px));
 dialog::backdrop{background:#0008}
 .dlg{padding:22px}
 .dlg h2{font-size:34px;margin-bottom:6px}
-.drop{border:2.5px dashed var(--acc);border-radius:14px;padding:22px;text-align:center;margin:14px 0;cursor:pointer}
+.drop{border:2.5px dashed var(--pri);border-radius:14px;padding:22px;text-align:center;margin:14px 0;cursor:pointer}
 .drop.over{background:var(--card)}
 .drop b{display:block;font-size:18px}
 textarea{width:100%;min-height:150px;resize:vertical}
@@ -119,7 +124,7 @@ textarea{width:100%;min-height:150px;resize:vertical}
  <div class="wrap">
   <div class="top">
    <div>
-    <h1>Meine Runningorder</h1>
+    <h1 class="carve">Meine Runningorder</h1>
     <input id="fname" placeholder="Name des Festivals" aria-label="Name des Festivals">
    </div>
    <div class="acts">
@@ -173,7 +178,7 @@ textarea{width:100%;min-height:150px;resize:vertical}
 
 <dialog id="imp">
  <div class="dlg">
-  <h2>Runningorder importieren</h2>
+  <h2 class="carve">Runningorder importieren</h2>
   <p class="note">PDF, gespeicherte Webseite (.html) oder Text. Alles wird in deinem Browser gelesen.</p>
   <div class="drop" id="drop" tabindex="0" role="button" aria-label="Datei wählen">
    <b>PDF oder HTML hier ablegen</b><span class="note">oder klicken zum Auswählen</span>
@@ -267,7 +272,7 @@ function renderTT(){
    const hit=q&&a.band.toLowerCase().includes(q);const dim=(q&&!hit)||(only&&!on);const c=on&&cf[a.id].some(x=>x.k==='w');
    return`<button class="act${on?' on':''}${c?' cf':''}${dim?' dim':''}${hit?' hit':''}" data-id="${a.id}" aria-pressed="${on}" style="left:${(s-lo)*PPM+2}px;width:${Math.max((e-s)*PPM-4,24)}px" title="${esc(a.band+' · '+a.start+'–'+(a.end||'?'))}"><b>${esc(a.band)}</b><i>${esc(a.start)}–${esc(a.end||'?')}</i></button>`}).join('')}</div></div>`).join('');
   const n=acts.filter(a=>sel.has(a.id)).length;
-  return`<div class="day"><h2>${esc(d)} <small>${S.days[d]?esc(fmtDate(S.days[d]))+' · ':''}${acts.length} Auftritte · ${n} gewählt</small></h2><div class="tt" data-day="${esc(d)}"><div class="grid" style="--lab:${LAB}px;width:${LAB+W+24}px"><div class="ticks">${ticks.join('')}</div>${rows}</div></div></div>`}).join('');
+  return`<div class="day"><h2><span class="carve">${esc(d)}</span> <small>${S.days[d]?esc(fmtDate(S.days[d]))+' · ':''}${acts.length} Auftritte · ${n} gewählt</small></h2><div class="tt" data-day="${esc(d)}"><div class="grid" style="--lab:${LAB}px;width:${LAB+W+24}px"><div class="ticks">${ticks.join('')}</div>${rows}</div></div></div>`}).join('');
  if(q){const h=$('#tt .act.hit');if(h)h.scrollIntoView({block:'nearest',inline:'center'})}
 }
 function fmtDate(iso){const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric',year:'numeric'})}
@@ -300,7 +305,7 @@ function renderPlan(){
    prevEnd=Math.max(prevEnd??0,e);
    const w=cf[a.id].filter(x=>x.k==='w'),t=cf[a.id].filter(x=>x.k==='t');
    html+=`<div class="it${w.length?' cf':''}"><div><div class="bd">${esc(a.band)}</div><div class="st"><span class="tm">${esc(a.start)}–${esc(a.end||'?')}</span> · ${esc(a.stage)}</div></div><button data-rm="${a.id}" aria-label="${esc(a.band)} entfernen">Entfernen</button>${w.map(x=>`<div class="msg w">Überschneidung mit ${esc(x.o.band)} (${x.m} Min)</div>`).join('')}${t.map(x=>`<div class="msg t">Knapp: ${x.m?'nur '+x.m+' Min':'direkt'} nach ${esc(x.o.band)} (${esc(x.o.stage)})</div>`).join('')}</div>`}
-  return`<div class="pday"><h2>${esc(d)}</h2><div class="d"><label class="note">Datum <input type="date" data-day="${esc(d)}" value="${esc(S.days[d]||'')}"></label></div>${mini}${html}</div>`}).join('')+'</div>';
+  return`<div class="pday"><h2 class="carve">${esc(d)}</h2><div class="d"><label class="note">Datum <input type="date" data-day="${esc(d)}" value="${esc(S.days[d]||'')}"></label></div>${mini}${html}</div>`}).join('')+'</div>';
 }
 
 function renderAll(){save();$('#fname').value=S.name||'';renderTT();if(!$('#v-list').hidden)renderList();renderPlan()}
